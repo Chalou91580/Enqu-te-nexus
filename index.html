@@ -1,0 +1,1087 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DOSSIER #4471 — L'Affaire Nexus</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@300;500;700&family=Orbitron:wght@400;700;900&display=swap');
+
+  :root {
+    --green: #00ff88;
+    --red: #ff2244;
+    --amber: #ffaa00;
+    --blue: #00aaff;
+    --bg: #060810;
+    --panel: #0a0f1a;
+    --border: #1a2a3a;
+    --dim: #1e2d3d;
+    --text: #8ab4cc;
+    --bright: #cce4f5;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Share Tech Mono', monospace;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* CRT Scanlines */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(
+      0deg, transparent, transparent 2px,
+      rgba(0,0,0,0.08) 2px, rgba(0,0,0,0.08) 4px
+    );
+    pointer-events: none;
+    z-index: 9999;
+  }
+
+  /* HEADER */
+  header {
+    border-bottom: 1px solid var(--border);
+    padding: 16px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: linear-gradient(90deg, rgba(0,255,136,0.03), transparent);
+    position: relative;
+    overflow: hidden;
+  }
+  header::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, var(--green), transparent 60%);
+  }
+
+  .logo {
+    font-family: 'Orbitron', monospace;
+    font-size: 11px;
+    letter-spacing: 4px;
+    color: var(--green);
+    text-transform: uppercase;
+  }
+  .logo span { color: var(--text); font-size: 9px; display: block; margin-top: 2px; }
+
+  .status-bar {
+    display: flex; gap: 24px; align-items: center; font-size: 11px;
+  }
+  .status-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green);
+    box-shadow: 0 0 8px var(--green); animation: pulse 2s infinite; display: inline-block; margin-right: 6px; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+  .dossier-num {
+    font-family: 'Orbitron', monospace; font-size: 13px;
+    color: var(--amber); letter-spacing: 2px;
+  }
+
+  /* LAYOUT */
+  .container { display: grid; grid-template-columns: 300px 1fr; min-height: calc(100vh - 57px); }
+
+  /* SIDEBAR */
+  .sidebar {
+    border-right: 1px solid var(--border);
+    padding: 24px 0;
+    position: sticky; top: 0; height: calc(100vh - 57px); overflow-y: auto;
+    background: var(--panel);
+  }
+
+  .sidebar-section { padding: 0 20px 24px; border-bottom: 1px solid var(--border); margin-bottom: 20px; }
+  .sidebar-section:last-child { border-bottom: none; }
+
+  .section-title {
+    font-family: 'Orbitron', monospace; font-size: 9px;
+    letter-spacing: 3px; color: var(--green); margin-bottom: 12px;
+    text-transform: uppercase;
+  }
+
+  .suspect-card {
+    border: 1px solid var(--border); padding: 12px; margin-bottom: 8px;
+    cursor: pointer; transition: all 0.2s; position: relative; overflow: hidden;
+    background: rgba(10,15,26,0.8);
+  }
+  .suspect-card:hover { border-color: var(--blue); background: rgba(0,170,255,0.05); }
+  .suspect-card.active { border-color: var(--green); background: rgba(0,255,136,0.05); }
+  .suspect-card.active::before {
+    content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 2px;
+    background: var(--green);
+  }
+
+  .suspect-name { font-family: 'Rajdhani', sans-serif; font-weight: 700; color: var(--bright); font-size: 14px; }
+  .suspect-role { font-size: 10px; color: var(--text); margin-top: 2px; }
+  .suspect-status { font-size: 9px; margin-top: 6px; letter-spacing: 1px; }
+  .status-clear { color: var(--green); }
+  .status-suspect { color: var(--amber); }
+  .status-danger { color: var(--red); }
+
+  .clue-item {
+    padding: 8px 10px; margin-bottom: 6px; border: 1px solid var(--border);
+    font-size: 11px; cursor: pointer; transition: all 0.2s; background: rgba(0,0,0,0.3);
+  }
+  .clue-item:hover { border-color: var(--amber); color: var(--amber); }
+  .clue-item.found { border-color: var(--green); color: var(--green); }
+  .clue-item.locked { color: var(--dim); border-color: var(--dim); cursor: not-allowed; }
+  .clue-item.locked::before { content: '🔒 '; font-size: 10px; }
+
+  .progress-bar { height: 4px; background: var(--dim); margin-top: 8px; }
+  .progress-fill { height: 100%; background: linear-gradient(90deg, var(--green), var(--blue));
+    transition: width 0.5s; }
+
+  /* MAIN */
+  .main { padding: 32px; overflow-y: auto; }
+
+  /* SCENE */
+  .scene-header { margin-bottom: 32px; }
+  .scene-label { font-size: 10px; letter-spacing: 4px; color: var(--green); margin-bottom: 8px; }
+  .scene-title {
+    font-family: 'Orbitron', monospace; font-size: 28px; font-weight: 900;
+    color: var(--bright); line-height: 1.1;
+  }
+  .scene-title span { color: var(--red); }
+
+  .scene-subtitle { font-family: 'Rajdhani', sans-serif; font-size: 16px; color: var(--text); margin-top: 6px; }
+
+  /* TABS */
+  .tabs { display: flex; gap: 0; border-bottom: 1px solid var(--border); margin-bottom: 28px; }
+  .tab {
+    padding: 10px 20px; cursor: pointer; font-family: 'Orbitron', monospace; font-size: 9px;
+    letter-spacing: 2px; color: var(--text); border: 1px solid transparent;
+    border-bottom: none; margin-bottom: -1px; transition: all 0.2s;
+  }
+  .tab:hover { color: var(--bright); }
+  .tab.active { color: var(--green); border-color: var(--border); border-bottom-color: var(--panel);
+    background: var(--panel); }
+
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  /* PANELS */
+  .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px; }
+
+  .info-card {
+    border: 1px solid var(--border); padding: 20px;
+    background: linear-gradient(135deg, rgba(10,15,26,0.9), rgba(6,8,16,0.9));
+    position: relative; overflow: hidden;
+  }
+  .info-card::after {
+    content: ''; position: absolute; top: 0; right: 0;
+    width: 40px; height: 40px;
+    border-top: 1px solid var(--green); border-right: 1px solid var(--green);
+    opacity: 0.3;
+  }
+
+  .info-card-label { font-size: 9px; letter-spacing: 3px; color: var(--green); margin-bottom: 10px; }
+  .info-card-text { font-family: 'Rajdhani', sans-serif; font-size: 15px; color: var(--bright); line-height: 1.6; }
+
+  .narrative {
+    border-left: 2px solid var(--green); padding: 20px 24px;
+    background: rgba(0,255,136,0.02); margin-bottom: 24px;
+    font-size: 13px; line-height: 1.8; color: var(--text);
+  }
+  .narrative strong { color: var(--bright); }
+  .narrative .highlight { color: var(--amber); font-weight: bold; }
+  .narrative .tech { color: var(--blue); }
+
+  /* TERMINAL */
+  .terminal {
+    background: #000; border: 1px solid var(--green);
+    padding: 20px; margin-bottom: 20px; font-size: 12px;
+    box-shadow: 0 0 20px rgba(0,255,136,0.1); position: relative;
+  }
+  .terminal::before {
+    content: '● ● ●';
+    position: absolute; top: 8px; left: 12px;
+    font-size: 8px; color: var(--dim);
+    letter-spacing: 4px;
+  }
+  .terminal-content { margin-top: 16px; }
+  .terminal-line { margin-bottom: 4px; }
+  .prompt { color: var(--green); }
+  .output { color: #aaa; }
+  .output.red { color: var(--red); }
+  .output.amber { color: var(--amber); }
+  .output.blue { color: var(--blue); }
+
+  /* EVIDENCE */
+  .evidence-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .evidence-item {
+    border: 1px solid var(--border); padding: 16px; cursor: pointer;
+    transition: all 0.3s; background: rgba(0,0,0,0.4); text-align: center;
+  }
+  .evidence-item:hover:not(.locked-ev) { border-color: var(--amber); transform: translateY(-2px); }
+  .evidence-item.locked-ev { opacity: 0.3; cursor: not-allowed; }
+  .evidence-item.revealed { border-color: var(--green); background: rgba(0,255,136,0.03); }
+  .evidence-icon { font-size: 28px; margin-bottom: 10px; }
+  .evidence-name { font-size: 11px; color: var(--bright); margin-bottom: 4px; }
+  .evidence-desc { font-size: 10px; color: var(--text); }
+
+  /* QUIZ */
+  .quiz-section { margin-bottom: 32px; }
+  .question-block {
+    border: 1px solid var(--border); padding: 20px; margin-bottom: 16px;
+    background: rgba(0,0,0,0.3);
+  }
+  .question-text {
+    font-family: 'Rajdhani', sans-serif; font-size: 16px; color: var(--bright);
+    margin-bottom: 16px; font-weight: 500;
+  }
+  .answers { display: flex; flex-direction: column; gap: 8px; }
+  .answer-btn {
+    padding: 10px 16px; background: transparent; border: 1px solid var(--border);
+    color: var(--text); font-family: 'Share Tech Mono', monospace; font-size: 12px;
+    cursor: pointer; text-align: left; transition: all 0.2s;
+  }
+  .answer-btn:hover:not(:disabled) { border-color: var(--blue); color: var(--blue); background: rgba(0,170,255,0.05); }
+  .answer-btn.correct { border-color: var(--green); color: var(--green); background: rgba(0,255,136,0.08); }
+  .answer-btn.wrong { border-color: var(--red); color: var(--red); background: rgba(255,34,68,0.08); }
+  .answer-btn:disabled { cursor: not-allowed; }
+
+  .feedback {
+    margin-top: 12px; padding: 10px 14px; font-size: 12px;
+    border-left: 2px solid; display: none;
+  }
+  .feedback.correct-fb { border-color: var(--green); color: var(--green); background: rgba(0,255,136,0.05); }
+  .feedback.wrong-fb { border-color: var(--red); color: var(--red); background: rgba(255,34,68,0.05); }
+
+  /* ACCUSATION */
+  .accusation-panel {
+    border: 1px solid var(--red); padding: 28px;
+    background: rgba(255,34,68,0.03); margin-top: 24px;
+  }
+  .accusation-title {
+    font-family: 'Orbitron', monospace; font-size: 14px; color: var(--red);
+    letter-spacing: 3px; margin-bottom: 20px;
+  }
+  .accusation-select {
+    width: 100%; padding: 12px; background: rgba(0,0,0,0.6);
+    border: 1px solid var(--border); color: var(--bright);
+    font-family: 'Share Tech Mono', monospace; font-size: 13px;
+    margin-bottom: 16px; cursor: pointer;
+  }
+  .accusation-btn {
+    padding: 14px 32px; background: transparent; border: 1px solid var(--red);
+    color: var(--red); font-family: 'Orbitron', monospace; font-size: 11px;
+    letter-spacing: 3px; cursor: pointer; transition: all 0.3s;
+    text-transform: uppercase;
+  }
+  .accusation-btn:hover { background: var(--red); color: white; box-shadow: 0 0 20px rgba(255,34,68,0.4); }
+  .accusation-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .result-panel {
+    padding: 28px; margin-top: 20px; display: none;
+    border: 1px solid; text-align: center;
+  }
+  .result-panel.win { border-color: var(--green); background: rgba(0,255,136,0.05); }
+  .result-panel.fail { border-color: var(--red); background: rgba(255,34,68,0.05); }
+  .result-title { font-family: 'Orbitron', monospace; font-size: 22px; margin-bottom: 16px; }
+  .result-panel.win .result-title { color: var(--green); }
+  .result-panel.fail .result-title { color: var(--red); }
+  .result-text { font-family: 'Rajdhani', sans-serif; font-size: 15px; line-height: 1.7; color: var(--bright); }
+
+  .score-display {
+    font-family: 'Orbitron', monospace; font-size: 32px; color: var(--amber);
+    margin: 16px 0;
+  }
+
+  /* BLINKING CURSOR */
+  .cursor { animation: blink 1s step-end infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  /* GLITCH */
+  @keyframes glitch {
+    0% { transform: translate(0); }
+    20% { transform: translate(-2px, 1px); }
+    40% { transform: translate(2px, -1px); }
+    60% { transform: translate(-1px, 2px); }
+    80% { transform: translate(1px, -2px); }
+    100% { transform: translate(0); }
+  }
+  .glitch:hover { animation: glitch 0.3s infinite; }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); }
+
+  /* TOOLTIP */
+  .tooltip {
+    position: relative; display: inline-block;
+  }
+
+  .score-badge {
+    display: inline-block; padding: 4px 10px;
+    background: rgba(255,170,0,0.1); border: 1px solid var(--amber);
+    font-family: 'Orbitron', monospace; font-size: 11px; color: var(--amber);
+  }
+
+  .badge-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .badge { padding: 4px 10px; border: 1px solid var(--dim); font-size: 10px; color: var(--dim);
+    transition: all 0.3s; }
+  .badge.earned { border-color: var(--green); color: var(--green); background: rgba(0,255,136,0.05); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    INTERPOL CYBER DIVISION
+    <span>SYSTÈME DE GESTION DES DOSSIERS — CLASSIFIÉ</span>
+  </div>
+  <div class="dossier-num">DOSSIER #4471</div>
+  <div class="status-bar">
+    <span><span class="status-dot"></span>CONNEXION SÉCURISÉE</span>
+    <span>ENQUÊTEUR : VOUS</span>
+    <span id="score-header" class="score-badge">SCORE : 0 pts</span>
+  </div>
+</header>
+
+<div class="container">
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="sidebar-section">
+      <div class="section-title">▸ Suspects</div>
+      <div class="suspect-card active" onclick="selectSuspect(this, 'marc')">
+        <div class="suspect-name">Marc DELCOURT</div>
+        <div class="suspect-role">Dir. Technique — NexusCorp</div>
+        <div class="suspect-status status-suspect">⚠ SOUS SURVEILLANCE</div>
+      </div>
+      <div class="suspect-card" onclick="selectSuspect(this, 'elisa')">
+        <div class="suspect-name">Élisa VANG</div>
+        <div class="suspect-role">Analyste Sécurité</div>
+        <div class="suspect-status status-clear">◉ NON CONFIRMÉ</div>
+      </div>
+      <div class="suspect-card" onclick="selectSuspect(this, 'joel')">
+        <div class="suspect-name">Joël HERRERA</div>
+        <div class="suspect-role">Ancien Admin Réseau</div>
+        <div class="suspect-status status-danger">⛔ CRITIQUE</div>
+      </div>
+      <div class="suspect-card" onclick="selectSuspect(this, 'claire')">
+        <div class="suspect-name">Claire MONNET</div>
+        <div class="suspect-role">PDG — NexusCorp</div>
+        <div class="suspect-status status-clear">◉ NON CONFIRMÉ</div>
+      </div>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="section-title">▸ Indices collectés</div>
+      <div class="clue-item" id="clue-ip" onclick="showClue('ip')">Adresse IP suspecte</div>
+      <div class="clue-item" id="clue-log" onclick="showClue('log')">Fichiers de log serveur</div>
+      <div class="clue-item locked" id="clue-hash">Hash MD5 modifié</div>
+      <div class="clue-item locked" id="clue-vpn">Tunnel VPN masqué</div>
+      <div class="clue-item locked" id="clue-meta">Métadonnées e-mail</div>
+      <div class="clue-item locked" id="clue-bitcoin">Trace blockchain</div>
+      <div class="progress-bar"><div class="progress-fill" id="progress" style="width:0%"></div></div>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="section-title">▸ Badges</div>
+      <div class="badge-row">
+        <div class="badge" id="badge-analyst">🔍 Analyste</div>
+        <div class="badge" id="badge-hacker">💻 Cyber-Expert</div>
+        <div class="badge" id="badge-detective">🕵️ Détective</div>
+        <div class="badge" id="badge-master">⭐ Maître</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN CONTENT -->
+  <div class="main">
+    <div class="scene-header">
+      <div class="scene-label">▸ AFFAIRE ACTIVE</div>
+      <div class="scene-title">L'AFFAIRE <span>NEXUS</span></div>
+      <div class="scene-subtitle">Vol de données à 40 millions d'euros — Attaque sur infrastructure critique</div>
+    </div>
+
+    <div class="tabs">
+      <div class="tab active" onclick="switchTab('briefing')">BRIEFING</div>
+      <div class="tab" onclick="switchTab('preuves')">PREUVES</div>
+      <div class="tab" onclick="switchTab('enquete')">ENQUÊTE TECH</div>
+      <div class="tab" onclick="switchTab('accusation')">ACCUSATION</div>
+    </div>
+
+    <!-- BRIEFING TAB -->
+    <div class="tab-content active" id="tab-briefing">
+      <div class="info-grid">
+        <div class="info-card">
+          <div class="info-card-label">▸ DATE DE L'INCIDENT</div>
+          <div class="info-card-text">14 novembre — 03:47:22 UTC<br>Serveurs hors ligne : 6h14min</div>
+        </div>
+        <div class="info-card">
+          <div class="info-card-label">▸ CIBLE</div>
+          <div class="info-card-text">NexusCorp SA<br>Base de données clients (4,2 M entrées)</div>
+        </div>
+        <div class="info-card">
+          <div class="info-card-label">▸ PRÉJUDICE ESTIMÉ</div>
+          <div class="info-card-text">40 340 000 € de données volées<br>+ revente sur darknet détectée</div>
+        </div>
+        <div class="info-card">
+          <div class="info-card-label">▸ VECTEUR INITIAL</div>
+          <div class="info-card-text">Compromission du VPN interne<br>via credential stuffing</div>
+        </div>
+      </div>
+
+      <div class="narrative">
+        <strong>Résumé de l'incident :</strong><br><br>
+        Dans la nuit du 13 au 14 novembre, les serveurs de <strong>NexusCorp SA</strong> ont subi une intrusion massive. L'attaquant a exfiltré <span class="highlight">4,2 millions de dossiers clients</span> incluant noms, numéros de carte bancaire et mots de passe (en clair — la base n'était pas chiffrée).<br><br>
+        L'accès initial a été obtenu via le <span class="tech">VPN d'entreprise</span>, en utilisant des identifiants valides. Trois questions se posent : <strong>Comment l'attaquant a-t-il obtenu ces identifiants ? Qui avait accès au réseau interne à cette heure ? Et d'où provenait la connexion ?</strong><br><br>
+        Les premiers logs révèlent une connexion depuis une IP externe, mais l'adresse a été <span class="highlight">délibérément brouillée</span>. Un transfert de fichiers a ensuite été initié vers un serveur externe, avant que les logs ne soient partiellement effacés. Cependant, notre équipe forensique a récupéré des fragments...
+      </div>
+
+      <div class="terminal">
+        <div class="terminal-content">
+          <div class="terminal-line"><span class="prompt">NEXUS-FORENSICS $</span> <span class="output">analyze --log /var/log/auth.log --date 2024-11-14</span></div>
+          <div class="terminal-line"><span class="output">[INFO] Parsing 14.847 lignes de log...</span></div>
+          <div class="terminal-line"><span class="output amber">[WARN] Connexion VPN détectée : 03:47:22 UTC — IP: 185.220.101.XXX</span></div>
+          <div class="terminal-line"><span class="output amber">[WARN] Utilisateur authentifié : j.herrera@nexuscorp.com</span></div>
+          <div class="terminal-line"><span class="output red">[CRIT] Volume de transfert anormal : 847 GB en 12 minutes</span></div>
+          <div class="terminal-line"><span class="output red">[CRIT] Suppression partielle des logs détectée à 04:59:11 UTC</span></div>
+          <div class="terminal-line"><span class="output">[INFO] Fragments récupérés : 73% des entrées restaurées</span></div>
+          <div class="terminal-line"><span class="prompt">NEXUS-FORENSICS $</span> <span class="cursor">█</span></div>
+        </div>
+      </div>
+
+      <div style="font-size: 11px; color: var(--text); border-top: 1px solid var(--border); padding-top: 16px;">
+        💡 <em>Naviguez dans les onglets pour analyser les preuves et résoudre l'affaire. Commencez par l'onglet <strong style="color:var(--green)">PREUVES</strong> pour déverrouiller des indices.</em>
+      </div>
+    </div>
+
+    <!-- PREUVES TAB -->
+    <div class="tab-content" id="tab-preuves">
+      <div class="narrative">
+        L'équipe forensique a récupéré plusieurs éléments numériques. Examinez chaque preuve attentivement — certaines révèlent des informations techniques cruciales sur l'identité du coupable.
+      </div>
+
+      <div class="evidence-grid">
+        <div class="evidence-item" id="ev-ip" onclick="examineEvidence('ip')">
+          <div class="evidence-icon">🌐</div>
+          <div class="evidence-name">TRACE IP</div>
+          <div class="evidence-desc">Adresse source de la connexion VPN</div>
+        </div>
+        <div class="evidence-item" id="ev-log" onclick="examineEvidence('log')">
+          <div class="evidence-icon">📋</div>
+          <div class="evidence-name">LOGS SERVEUR</div>
+          <div class="evidence-desc">Journaux d'activité récupérés</div>
+        </div>
+        <div class="evidence-item locked-ev" id="ev-hash">
+          <div class="evidence-icon">🔐</div>
+          <div class="evidence-name">HASH FICHIERS</div>
+          <div class="evidence-desc">🔒 Répondez à 2 questions pour débloquer</div>
+        </div>
+        <div class="evidence-item locked-ev" id="ev-vpn">
+          <div class="evidence-icon">🛡️</div>
+          <div class="evidence-name">CONFIG VPN</div>
+          <div class="evidence-desc">🔒 Répondez à 4 questions pour débloquer</div>
+        </div>
+        <div class="evidence-item locked-ev" id="ev-meta">
+          <div class="evidence-icon">📧</div>
+          <div class="evidence-name">MÉTADONNÉES EMAIL</div>
+          <div class="evidence-desc">🔒 Répondez à 6 questions pour débloquer</div>
+        </div>
+        <div class="evidence-item locked-ev" id="ev-bitcoin">
+          <div class="evidence-icon">₿</div>
+          <div class="evidence-name">BLOCKCHAIN TRACE</div>
+          <div class="evidence-desc">🔒 Répondez à 8 questions pour débloquer</div>
+        </div>
+      </div>
+
+      <!-- Evidence Detail Panel -->
+      <div id="evidence-detail" style="display:none; margin-top:24px; border:1px solid var(--border); padding:24px; background:rgba(0,0,0,0.4);">
+        <div id="evidence-detail-content"></div>
+      </div>
+    </div>
+
+    <!-- ENQUÊTE TECH TAB -->
+    <div class="tab-content" id="tab-enquete">
+      <div class="narrative">
+        Pour avancer dans l'enquête, vous devez démontrer vos connaissances en cybersécurité et technologies réseau. Chaque bonne réponse déverrouille de nouvelles preuves et augmente votre score.
+      </div>
+
+      <div class="quiz-section" id="quiz-container"></div>
+    </div>
+
+    <!-- ACCUSATION TAB -->
+    <div class="tab-content" id="tab-accusation">
+      <div class="narrative" id="accusation-briefing">
+        Vous avez analysé les preuves. Il est temps de désigner le coupable. <strong>Attention</strong> — une fausse accusation sans preuves suffisantes peut faire échouer toute l'enquête. Assurez-vous d'avoir répondu à suffisamment de questions avant d'accuser.
+      </div>
+
+      <div class="info-grid" style="margin-bottom: 20px;">
+        <div class="info-card">
+          <div class="info-card-label">▸ QUESTIONS RÉSOLUES</div>
+          <div class="info-card-text" id="stat-questions">0 / 10</div>
+        </div>
+        <div class="info-card">
+          <div class="info-card-label">▸ SCORE ACTUEL</div>
+          <div class="info-card-text" id="stat-score">0 points</div>
+        </div>
+      </div>
+
+      <div class="accusation-panel">
+        <div class="accusation-title">▸ DÉSIGNER LE COUPABLE</div>
+        <select class="accusation-select" id="accusation-select">
+          <option value="">-- Sélectionnez un suspect --</option>
+          <option value="marc">Marc DELCOURT — Directeur Technique</option>
+          <option value="elisa">Élisa VANG — Analyste Sécurité</option>
+          <option value="joel">Joël HERRERA — Ancien Admin Réseau</option>
+          <option value="claire">Claire MONNET — PDG</option>
+        </select>
+        <button class="accusation-btn glitch" onclick="makeAccusation()">⚠ LANCER L'ACCUSATION</button>
+      </div>
+
+      <div class="result-panel" id="result-panel">
+        <div class="result-title" id="result-title"></div>
+        <div class="score-display" id="result-score"></div>
+        <div class="result-text" id="result-text"></div>
+      </div>
+    </div>
+
+  </div><!-- /main -->
+</div><!-- /container -->
+
+<script>
+// ============================================================
+// GAME STATE
+// ============================================================
+let state = {
+  score: 0,
+  questionsAnswered: 0,
+  correctAnswers: 0,
+  cluesFound: [],
+  evidenceRevealed: [],
+  accusationMade: false
+};
+
+const CULPRIT = 'joel'; // Joël HERRERA est le coupable
+
+// ============================================================
+// QUESTIONS
+// ============================================================
+const questions = [
+  {
+    id: 1,
+    text: "Le log révèle une connexion depuis l'IP 185.220.101.XXX. Ce préfixe est connu pour appartenir à quel type de service ?",
+    answers: [
+      { text: "A) Un réseau domestique standard (FAI résidentiel)", correct: false },
+      { text: "B) Un nœud de sortie Tor (anonymisation du trafic)", correct: true },
+      { text: "C) Un serveur DNS public (type 8.8.8.8)", correct: false },
+      { text: "D) Un CDN de diffusion de contenu", correct: false },
+    ],
+    feedback: {
+      correct: "✓ Exact ! La plage 185.220.101.0/24 est enregistrée comme nœud de sortie Tor. L'attaquant a utilisé le réseau Tor pour masquer sa véritable adresse IP. Cela explique pourquoi la géolocalisation brute ne suffit pas.",
+      wrong: "✗ Incorrect. 185.220.101.XXX est une plage IP connue comme nœud de sortie du réseau Tor, utilisé pour anonymiser les connexions en les faisant transiter par plusieurs relais chiffrés."
+    },
+    clueUnlock: 'ip',
+    points: 100
+  },
+  {
+    id: 2,
+    text: "L'attaquant a transféré 847 Go en 12 minutes. Quel protocole est le plus probable pour une exfiltration massive et discrète sur un réseau d'entreprise ?",
+    answers: [
+      { text: "A) HTTP GET répété (navigateur web standard)", correct: false },
+      { text: "B) ICMP (protocole de ping)", correct: false },
+      { text: "C) SFTP ou rsync via tunnel SSH chiffré", correct: true },
+      { text: "D) SMTP (envoi par e-mail)", correct: false },
+    ],
+    feedback: {
+      correct: "✓ Parfait ! SSH/SFTP est chiffré, difficile à inspecter par les DLP (Data Loss Prevention), et supporte les transferts massifs. C'est le choix classique pour une exfiltration discrète.",
+      wrong: "✗ Pour exfiltrer 847 Go rapidement et discrètement, SSH/SFTP est optimal : chiffrement natif, débit élevé, et souvent autorisé en sortie sur les firewalls d'entreprise."
+    },
+    clueUnlock: 'log',
+    points: 100
+  },
+  {
+    id: 3,
+    text: "Les logs montrent que j.herrera@nexuscorp.com s'est connecté — mais Joël Herrera a quitté l'entreprise 3 mois plus tôt. Quelle vulnérabilité cela révèle-t-il ?",
+    answers: [
+      { text: "A) Une attaque par déni de service (DDoS)", correct: false },
+      { text: "B) Un compte orphelin non révoqué (mauvaise gestion IAM)", correct: true },
+      { text: "C) Une injection SQL dans le portail RH", correct: false },
+      { text: "D) Un cheval de Troie sur le poste de travail du PDG", correct: false },
+    ],
+    feedback: {
+      correct: "✓ Exact ! Un compte 'orphelin' (orphan account) est un compte actif appartenant à une personne ayant quitté l'organisation. C'est une faute critique de gouvernance IAM (Identity & Access Management).",
+      wrong: "✗ Le compte de Joël n'a pas été désactivé lors de son départ — c'est un 'compte orphelin'. La gestion des identités (IAM) aurait dû déclencher une révocation automatique."
+    },
+    clueUnlock: 'hash',
+    points: 150
+  },
+  {
+    id: 4,
+    text: "L'attaquant a supprimé des fichiers de log. La commande 'shred -vfz /var/log/auth.log' a été utilisée. Pourquoi est-elle plus efficace qu'un simple 'rm' ?",
+    answers: [
+      { text: "A) Elle supprime aussi les fichiers système protégés", correct: false },
+      { text: "B) Elle écrase les données avec des patterns aléatoires avant suppression, rendant la récupération très difficile", correct: true },
+      { text: "C) Elle chiffre le fichier avant de le supprimer", correct: false },
+      { text: "D) Elle supprime le fichier de tous les snapshots automatiques", correct: false },
+    ],
+    feedback: {
+      correct: "✓ Très bien ! 'shred' écrase le fichier plusieurs fois avec des données pseudo-aléatoires avant de le supprimer, compliquant fortement la récupération forensique. Mais notre équipe a pu récupérer 73% des données via les journaux système centralisés.",
+      wrong: "✗ La commande 'shred' écrase le contenu du fichier avec des patterns aléatoires (par défaut 3 passes) avant suppression, rendant la récupération très difficile contrairement à 'rm' qui supprime juste le pointeur."
+    },
+    clueUnlock: 'hash',
+    points: 150
+  },
+  {
+    id: 5,
+    text: "Un fichier de configuration VPN (.ovpn) a été trouvé sur un serveur partagé. Il contient une clé privée en clair. Quel est le risque principal ?",
+    answers: [
+      { text: "A) Le fichier peut ralentir le réseau VPN", correct: false },
+      { text: "B) N'importe qui possédant ce fichier peut s'authentifier comme l'utilisateur légitime sur le VPN", correct: true },
+      { text: "C) La clé privée permet uniquement de lire les données chiffrées", correct: false },
+      { text: "D) Ce fichier n'est dangereux que sur Windows", correct: false },
+    ],
+    feedback: {
+      correct: "✓ Exact ! Une clé privée dans un fichier .ovpn est une identité numérique complète. Quiconque la possède peut usurper l'identité de l'utilisateur et se connecter au VPN sans connaître son mot de passe.",
+      wrong: "✗ Une clé privée VPN est une identité numérique. Si elle est exposée, n'importe qui peut s'authentifier comme l'utilisateur légitime. Joël a récupéré sa clé avant de quitter l'entreprise — c'est probable."
+    },
+    clueUnlock: 'vpn',
+    points: 150
+  },
+  {
+    id: 6,
+    text: "L'analyse réseau montre du trafic DNS inhabituellement élevé vers des domaines aléatoires. Quel mécanisme d'attaque cela suggère-t-il ?",
+    answers: [
+      { text: "A) DNS Tunneling — exfiltration de données via requêtes DNS", correct: true },
+      { text: "B) DDoS par amplification DNS", correct: false },
+      { text: "C) Attaque de type MITM (Man-in-the-Middle)", correct: false },
+      { text: "D) Cache poisoning DNS", correct: false },
+    ],
+    feedback: {
+      correct: "✓ Brillant ! Le DNS Tunneling encode des données dans des requêtes DNS pour contourner les firewalls. Puisque le DNS est rarement bloqué en sortie, c'est un canal d'exfiltration discret. Les domaines aléatoires sont générés algorithmiquement (DGA).",
+      wrong: "✗ Le DNS Tunneling encapsule des données dans des requêtes DNS apparemment légitimes. Les sous-domaines contiennent les données encodées en base64. C'est difficile à détecter sans analyse DPI approfondie."
+    },
+    clueUnlock: 'vpn',
+    points: 150
+  },
+  {
+    id: 7,
+    text: "Les métadonnées d'un e-mail suspect montrent : 'X-Mailer: Thunderbird / Received: from [10.0.0.47]'. Que révèle cette IP ?",
+    answers: [
+      { text: "A) L'IP du serveur mail d'entreprise", correct: false },
+      { text: "B) L'IP publique de l'expéditeur (traçable par géolocalisation)", correct: false },
+      { text: "C) Une IP privée interne (10.x.x.x = réseau RFC 1918) — l'e-mail a été envoyé depuis DANS le réseau", correct: true },
+      { text: "D) L'adresse du serveur DNS utilisé", correct: false },
+    ],
+    feedback: {
+      correct: "✓ Précis ! La plage 10.0.0.0/8 est définie dans la RFC 1918 comme adresse IP privée non routable sur internet. Cet e-mail a été envoyé depuis l'intérieur du réseau NexusCorp — ou via un accès VPN connecté.",
+      wrong: "✗ Les adresses 10.x.x.x, 172.16-31.x.x et 192.168.x.x sont des plages privées (RFC 1918). Une IP 10.0.0.47 dans les headers email indique une origine interne au réseau local — ou via tunnel VPN."
+    },
+    clueUnlock: 'meta',
+    points: 200
+  },
+  {
+    id: 8,
+    text: "Une transaction Bitcoin vers un portefeuille inconnu a été détectée sur la blockchain. Pourquoi Bitcoin n'est-il PAS totalement anonyme contrairement aux idées reçues ?",
+    answers: [
+      { text: "A) Les montants sont limités à 1 BTC par transaction", correct: false },
+      { text: "B) La blockchain est un registre public : toutes les transactions sont visibles et traçables entre adresses", correct: true },
+      { text: "C) Interpol a accès aux clés privées de tous les portefeuilles", correct: false },
+      { text: "D) Les exchanges exigent une carte bancaire pour chaque achat", correct: false },
+    ],
+    feedback: {
+      correct: "✓ Excellent ! Bitcoin est pseudonyme, pas anonyme. Chaque transaction est permanente et publique sur la blockchain. En analysant les flux entre adresses et en corrélant avec des exchanges KYC, on peut identifier les acteurs.",
+      wrong: "✗ Bitcoin est pseudonyme : pas de nom attaché, mais chaque transaction est publique et permanente. L'analyse de la blockchain (chainalysis) permet de suivre les flux et souvent d'identifier les propriétaires via les exchanges."
+    },
+    clueUnlock: 'bitcoin',
+    points: 200
+  },
+  {
+    id: 9,
+    text: "Le hash MD5 du fichier de backup avant et après l'incident est différent : avant: a3f4c... / après: 9b2e1... Qu'est-ce que cela prouve ?",
+    answers: [
+      { text: "A) Le fichier a été compressé automatiquement", correct: false },
+      { text: "B) Le fichier a été modifié — un seul bit changé suffit à altérer complètement le hash (effet avalanche)", correct: true },
+      { text: "C) L'algorithme MD5 est aléatoire donc les hash changent", correct: false },
+      { text: "D) Le serveur a changé de fuseau horaire", correct: false },
+    ],
+    feedback: {
+      correct: "✓ Parfait ! C'est l'effet avalanche des fonctions de hachage : la moindre modification du contenu change totalement le hash. Des hash MD5 différents prouvent une altération du fichier — potentiellement une backdoor insérée.",
+      wrong: "✗ Les fonctions de hachage comme MD5 produisent un hash unique pour un contenu donné. Si le hash change, le fichier a été modifié. L'effet avalanche garantit qu'un seul bit modifié change complètement le hash résultant."
+    },
+    clueUnlock: 'meta',
+    points: 200
+  },
+  {
+    id: 10,
+    text: "QUESTION FINALE — Pour disculper définitivement Claire Monnet : son téléphone professionnel montre une activité GSM continue à Paris pendant l'incident (03h47 UTC). Joël était-il connecté depuis son domicile ou depuis le bureau ? Comment le vérifier ?",
+    answers: [
+      { text: "A) Vérifier ses publications sur les réseaux sociaux cette nuit-là", correct: false },
+      { text: "B) Analyser les logs RADIUS du VPN (timestamp + IP) couplés aux données de géolocalisation de son badge d'accès physique", correct: true },
+      { text: "C) Lui demander directement en entretien", correct: false },
+      { text: "D) Comparer son adresse email avec celle des logs", correct: false },
+    ],
+    feedback: {
+      correct: "✓ BRILLANT ! Les logs RADIUS horodatent chaque connexion VPN. Croisés avec l'absence de badge physique au bureau, ils prouvent que Joël s'est connecté À DISTANCE avec ses anciens credentials jamais révoqués — depuis son domicile via Tor.",
+      wrong: "✗ La méthode légale et technique correcte : logs RADIUS du serveur VPN (IP source, timestamp) + registre des badges d'accès physiques. L'absence au bureau + connexion VPN distante = accès frauduleux à distance confirmé."
+    },
+    clueUnlock: 'bitcoin',
+    points: 300
+  }
+];
+
+// ============================================================
+// EVIDENCE DATA
+// ============================================================
+const evidenceData = {
+  ip: {
+    title: "🌐 ANALYSE DE L'ADRESSE IP SOURCE",
+    content: `
+      <div class="terminal">
+        <div class="terminal-content">
+          <div class="terminal-line"><span class="prompt">$</span> <span class="output">whois 185.220.101.34</span></div>
+          <div class="terminal-line"><span class="output">inetnum: 185.220.101.0 - 185.220.101.255</span></div>
+          <div class="terminal-line"><span class="output amber">netname: TOR-EXIT-NODE</span></div>
+          <div class="terminal-line"><span class="output">descr: Tor Project Exit Node — Anonymisation réseau</span></div>
+          <div class="terminal-line"><span class="output red">[!] Cette IP appartient à un nœud de sortie Tor</span></div>
+          <div class="terminal-line"><span class="output">[i] La véritable IP source est masquée par le réseau Tor</span></div>
+          <div class="terminal-line"><span class="output">[i] Corrélation nécessaire avec d'autres vecteurs d'identification</span></div>
+        </div>
+      </div>
+      <p style="font-size:13px;color:var(--text);line-height:1.7">
+        <strong style="color:var(--amber)">Conclusion partielle :</strong> L'attaquant maîtrise les techniques d'anonymisation. Il connaît Tor et l'utilise délibérément. Cela élimine <strong style="color:var(--bright)">Claire Monnet</strong> (non technique) mais ne désigne pas encore le coupable précis.
+      </p>`
+  },
+  log: {
+    title: "📋 ANALYSE DES LOGS SERVEUR",
+    content: `
+      <div class="terminal">
+        <div class="terminal-content">
+          <div class="terminal-line"><span class="output">Nov 14 03:47:22 vpn01 sshd: Accepted publickey for j.herrera</span></div>
+          <div class="terminal-line"><span class="output amber">Nov 14 03:47:23 vpn01: Session ouverte — utilisateur: j.herrera (UID désactivé depuis 3 mois)</span></div>
+          <div class="terminal-line"><span class="output">Nov 14 03:51:14 db01: SELECT * FROM customers [LIMIT none] — 4.2M rows</span></div>
+          <div class="terminal-line"><span class="output red">Nov 14 03:52:01 db01: EXPORT CSV — 847GB vers 192.168.0.44</span></div>
+          <div class="terminal-line"><span class="output red">Nov 14 04:59:11 vpn01: rm -rf /var/log/auth.log [PARTIELLEMENT RÉCUPÉRÉ]</span></div>
+          <div class="terminal-line"><span class="output blue">Nov 14 04:59:44 vpn01: Session fermée — durée totale: 72min 22sec</span></div>
+        </div>
+      </div>
+      <p style="font-size:13px;color:var(--text);line-height:1.7">
+        <strong style="color:var(--red)">CRITIQUE :</strong> Le compte <strong style="color:var(--bright)">j.herrera</strong> était actif alors que Joël Herrera a quitté l'entreprise. Le service RH n'a jamais notifié l'IT pour révoquer l'accès — faille organisationnelle majeure.
+      </p>`
+  },
+  hash: {
+    title: "🔐 VÉRIFICATION D'INTÉGRITÉ PAR HACHAGE",
+    content: `
+      <div class="terminal">
+        <div class="terminal-content">
+          <div class="terminal-line"><span class="prompt">$</span> <span class="output">md5sum backup_clients_2024.sql</span></div>
+          <div class="terminal-line"><span class="output">Version originale (backup S3): <span style="color:var(--green)">a3f4c8d2e9b17f3a6c0d5e8f2a4b9c1e</span></span></div>
+          <div class="terminal-line"><span class="output">Version post-incident:          <span style="color:var(--red)">9b2e1f7a4c3d8e0b5a2f9c6d1e4b7a3f</span></span></div>
+          <div class="terminal-line"><span class="output red">[!] HASH DIFFÉRENT — FICHIER ALTÉRÉ</span></div>
+          <div class="terminal-line"><span class="prompt">$</span> <span class="output">diff backup_clients_2024.sql backup_modified.sql</span></div>
+          <div class="terminal-line"><span class="output amber">&gt; INSERT INTO users VALUES ('backdoor_admin','$2a$10$...',9999);</span></div>
+        </div>
+      </div>
+      <p style="font-size:13px;color:var(--text);line-height:1.7">
+        <strong style="color:var(--amber)">Découverte :</strong> L'attaquant a inséré un utilisateur administrateur caché dans la base. Il planifiait un accès futur ! Cette technique avancée suggère quelqu'un qui <strong style="color:var(--bright)">connaît intimement l'architecture de NexusCorp</strong>.
+      </p>`
+  },
+  vpn: {
+    title: "🛡️ ANALYSE DE LA CONFIGURATION VPN",
+    content: `
+      <div class="terminal">
+        <div class="terminal-content">
+          <div class="terminal-line"><span class="prompt">$</span> <span class="output">cat /etc/openvpn/joelherrera.ovpn | grep -A5 "key"</span></div>
+          <div class="terminal-line"><span class="output red">-----BEGIN PRIVATE KEY-----</span></div>
+          <div class="terminal-line"><span class="output red">MIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEA...</span></div>
+          <div class="terminal-line"><span class="output red">-----END PRIVATE KEY-----</span></div>
+          <div class="terminal-line"><span class="output">[i] Fichier .ovpn trouvé dans le dossier partagé /mnt/legacy_configs</span></div>
+          <div class="terminal-line"><span class="output amber">[!] Ce profil n'a JAMAIS été révoqué sur le serveur VPN</span></div>
+          <div class="terminal-line"><span class="output">[i] Dernière connexion avec ce profil: 14/11 03:47:22 ← NUIT DU CRIME</span></div>
+        </div>
+      </div>
+      <p style="font-size:13px;color:var(--text);line-height:1.7">
+        <strong style="color:var(--green)">Preuve cruciale :</strong> Joël Herrera a conservé (ou récupéré) son fichier de configuration VPN contenant sa clé privée. NexusCorp n'a jamais révoqué ce certificat sur le serveur. C'est la porte d'entrée utilisée lors de l'attaque.
+      </p>`
+  },
+  meta: {
+    title: "📧 MÉTADONNÉES EMAIL — ANALYSE FORENSIQUE",
+    content: `
+      <div class="terminal">
+        <div class="terminal-content">
+          <div class="terminal-line"><span class="output">From: anonymous_seller@protonmail.com</span></div>
+          <div class="terminal-line"><span class="output">To: darkmarket_buyer@onionmail.org</span></div>
+          <div class="terminal-line"><span class="output amber">X-Originating-IP: [10.0.0.47]</span></div>
+          <div class="terminal-line"><span class="output">[i] IP 10.0.0.47 → Assignée à "j.herrera" dans le DHCP log</span></div>
+          <div class="terminal-line"><span class="output">Received: via VPN Gateway nexuscorp-vpn01.local</span></div>
+          <div class="terminal-line"><span class="output">Date: Thu, 14 Nov 2024 04:41:17 +0000</span></div>
+          <div class="terminal-line"><span class="output blue">Subject: [base_nexus] 4.2M records — prix de départ 180k USDT</span></div>
+        </div>
+      </div>
+      <p style="font-size:13px;color:var(--text);line-height:1.7">
+        <strong style="color:var(--red)">PREUVE DIRECTE :</strong> Cet email a été envoyé depuis l'IP VPN de Joël Herrera, <strong>pendant</strong> la session malveillante, proposant la vente des données NexusCorp. La corrélation IP DHCP + timestamp VPN est irréfutable.
+      </p>`
+  },
+  bitcoin: {
+    title: "₿ ANALYSE BLOCKCHAIN — SUIVI DES FONDS",
+    content: `
+      <div class="terminal">
+        <div class="terminal-content">
+          <div class="terminal-line"><span class="prompt">$</span> <span class="output">chainalysis --wallet bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh</span></div>
+          <div class="terminal-line"><span class="output">Transactions reçues : 3</span></div>
+          <div class="terminal-line"><span class="output amber">Total reçu : 4.72 BTC (≈ 180,000 USD) — 14 Nov 2024</span></div>
+          <div class="terminal-line"><span class="output">Transfert vers : mixer (Tornado-style) → 3 adresses intermédiaires</span></div>
+          <div class="terminal-line"><span class="output blue">[KYC] Adresse finale liée au compte Binance #FR-447-HERR-2019</span></div>
+          <div class="terminal-line"><span class="output red">[!] Compte enregistré au nom de : Joel HERRERA — Toulouse, France</span></div>
+          <div class="terminal-line"><span class="output red">[!] Vérification d'identité avec pièce d'identité française confirmée</span></div>
+        </div>
+      </div>
+      <p style="font-size:13px;color:var(--text);line-height:1.7">
+        <strong style="color:var(--red)">PREUVE DÉCISIVE :</strong> Malgré le passage par un mixer crypto, le compte Binance KYC final est enregistré au nom de Joël Herrera. Les échanges réglementés conservent l'identité des utilisateurs — c'est le maillon faible de son plan.
+      </p>`
+  }
+};
+
+// ============================================================
+// SUSPECTS INFO
+// ============================================================
+const suspectsInfo = {
+  marc: "Marc DELCOURT, Directeur Technique. Accès aux systèmes mais audit de badge confirme sa présence au bureau jusqu'à 23h. Alibi solide.",
+  elisa: "Élisa VANG, Analyste Sécurité. Elle a signalé l'incident en premier à 07h30. Son accès aux logs était en lecture seule.",
+  joel: "Joël HERRERA, ex-Admin Réseau. Licencié il y a 3 mois suite à un différend salarial. Son compte VPN n'a jamais été révoqué.",
+  claire: "Claire MONNET, PDG. Peu technique. Données GSM confirment sa présence continue à Paris. Pas d'accès admin direct."
+};
+
+// ============================================================
+// INIT QUIZ
+// ============================================================
+function initQuiz() {
+  const container = document.getElementById('quiz-container');
+  container.innerHTML = '';
+  questions.forEach((q, index) => {
+    const block = document.createElement('div');
+    block.className = 'question-block';
+    block.id = `q-${q.id}`;
+    block.innerHTML = `
+      <div class="question-text">Q${index + 1}. ${q.text}</div>
+      <div class="answers">
+        ${q.answers.map((a, i) => `
+          <button class="answer-btn" onclick="selectAnswer(${q.id}, ${i}, ${a.correct}, this)">
+            ${a.text}
+          </button>
+        `).join('')}
+      </div>
+      <div class="feedback" id="fb-${q.id}"></div>
+      <div style="text-align:right;font-size:10px;color:var(--dim);margin-top:8px">+${q.points} pts</div>
+    `;
+    container.appendChild(block);
+  });
+}
+
+// ============================================================
+// ANSWER LOGIC
+// ============================================================
+function selectAnswer(qId, answerIndex, isCorrect, btn) {
+  const block = document.getElementById(`q-${qId}`);
+  if (block.dataset.answered) return;
+  block.dataset.answered = 'true';
+
+  const q = questions.find(x => x.id === qId);
+  const allBtns = block.querySelectorAll('.answer-btn');
+  const fb = document.getElementById(`fb-${qId}`);
+
+  allBtns.forEach((b, i) => {
+    b.disabled = true;
+    if (q.answers[i].correct) b.classList.add('correct');
+  });
+
+  if (isCorrect) {
+    btn.classList.add('correct');
+    state.score += q.points;
+    state.correctAnswers++;
+    fb.textContent = q.feedback.correct;
+    fb.className = 'feedback correct-fb';
+    unlockClue(q.clueUnlock);
+  } else {
+    btn.classList.add('wrong');
+    fb.textContent = q.feedback.wrong;
+    fb.className = 'feedback wrong-fb';
+  }
+  fb.style.display = 'block';
+  state.questionsAnswered++;
+  updateUI();
+}
+
+// ============================================================
+// CLUE & EVIDENCE
+// ============================================================
+function unlockClue(clueId) {
+  if (state.cluesFound.includes(clueId)) return;
+  state.cluesFound.push(clueId);
+
+  const clueEl = document.getElementById(`clue-${clueId}`);
+  if (clueEl) {
+    clueEl.className = 'clue-item found';
+    clueEl.onclick = () => showClue(clueId);
+  }
+
+  const evEl = document.getElementById(`ev-${clueId}`);
+  if (evEl) evEl.classList.remove('locked-ev');
+
+  // Update progress
+  const progress = (state.cluesFound.length / 6) * 100;
+  document.getElementById('progress').style.width = progress + '%';
+  updateEvidenceLockDesc();
+  checkBadges();
+}
+
+function updateEvidenceLockDesc() {
+  const locks = {
+    hash: 2, vpn: 4, meta: 6, bitcoin: 8
+  };
+  Object.entries(locks).forEach(([id, needed]) => {
+    const ev = document.getElementById(`ev-${id}`);
+    if (ev && ev.classList.contains('locked-ev')) {
+      ev.querySelector('.evidence-desc').textContent = `🔒 Répondez à ${needed} questions pour débloquer`;
+    }
+  });
+}
+
+function examineEvidence(id) {
+  const el = document.getElementById(`ev-${id}`);
+  if (!el || el.classList.contains('locked-ev')) return;
+
+  el.classList.add('revealed');
+  const detail = document.getElementById('evidence-detail');
+  const content = document.getElementById('evidence-detail-content');
+  const data = evidenceData[id];
+  if (!data) return;
+
+  content.innerHTML = `
+    <div style="font-family:'Orbitron',monospace;font-size:11px;color:var(--green);letter-spacing:2px;margin-bottom:16px">▸ ${data.title}</div>
+    ${data.content}
+  `;
+  detail.style.display = 'block';
+  detail.scrollIntoView({ behavior: 'smooth' });
+}
+
+function showClue(id) {
+  switchTab('preuves');
+  setTimeout(() => examineEvidence(id), 100);
+}
+
+// ============================================================
+// ACCUSATION
+// ============================================================
+function makeAccusation() {
+  const select = document.getElementById('accusation-select');
+  const chosen = select.value;
+  if (!chosen) { alert('Sélectionnez un suspect.'); return; }
+  if (state.accusationMade) return;
+  state.accusationMade = true;
+
+  const panel = document.getElementById('result-panel');
+  const title = document.getElementById('result-title');
+  const scoreEl = document.getElementById('result-score');
+  const text = document.getElementById('result-text');
+
+  const isCorrect = chosen === CULPRIT;
+  const bonus = state.correctAnswers >= 8 ? 500 : state.correctAnswers >= 5 ? 200 : 0;
+  const finalScore = isCorrect ? state.score + bonus : Math.floor(state.score * 0.3);
+
+  panel.className = `result-panel ${isCorrect ? 'win' : 'fail'}`;
+  panel.style.display = 'block';
+
+  if (isCorrect) {
+    title.textContent = '✓ AFFAIRE RÉSOLUE — ARRESTATION EFFECTUÉE';
+    scoreEl.textContent = finalScore + ' pts';
+    text.innerHTML = `
+      <strong>Joël HERRERA a été arrêté à son domicile de Toulouse à 14h22.</strong><br><br>
+      L'enquête a prouvé qu'il avait conservé ses identifiants VPN lors de son licenciement. Il a utilisé le réseau Tor pour masquer sa connexion, exfiltré 4,2 millions de dossiers clients via SSH, tenté d'effacer ses traces avec 'shred', puis mis en vente les données sur un forum darknet pour 180 000 USDT en Bitcoin.<br><br>
+      Sa perte : le compte Binance lié à son identité KYC a trahi son identité malgré le passage par un mixer.<br><br>
+      <span style="color:var(--green)">NexusCorp a depuis implémenté une politique IAM stricte avec révocation automatique des accès à la départ des employés.</span>
+    `;
+    document.getElementById('badge-master').classList.add('earned');
+  } else {
+    title.textContent = '✗ MAUVAISE ACCUSATION — AFFAIRE CLASSÉE';
+    scoreEl.textContent = finalScore + ' pts';
+    text.innerHTML = `
+      <strong>${suspectsInfo[chosen]}</strong><br><br>
+      Le vrai coupable était <span style="color:var(--red)">Joël HERRERA</span>, l'ex-administrateur réseau. Son compte VPN n'avait jamais été révoqué, lui permettant de se connecter à distance avec ses anciens credentials. La trace blockchain sur son compte Binance aurait été la preuve décisive.<br><br>
+      <em>Recommencez l'enquête en analysant plus soigneusement les logs et les métadonnées.</em>
+    `;
+  }
+
+  state.score = finalScore;
+  updateUI();
+  panel.scrollIntoView({ behavior: 'smooth' });
+}
+
+// ============================================================
+// BADGES
+// ============================================================
+function checkBadges() {
+  if (state.correctAnswers >= 2) document.getElementById('badge-analyst').classList.add('earned');
+  if (state.correctAnswers >= 5) document.getElementById('badge-hacker').classList.add('earned');
+  if (state.correctAnswers >= 8) document.getElementById('badge-detective').classList.add('earned');
+}
+
+// ============================================================
+// UI UPDATES
+// ============================================================
+function updateUI() {
+  document.getElementById('score-header').textContent = `SCORE : ${state.score} pts`;
+  document.getElementById('stat-questions').textContent = `${state.questionsAnswered} / ${questions.length}`;
+  document.getElementById('stat-score').textContent = `${state.score} points`;
+  checkBadges();
+
+  // Unlock evidence based on correct answers
+  if (state.correctAnswers >= 2) {
+    document.getElementById('ev-hash')?.classList.remove('locked-ev');
+    document.getElementById('clue-hash').className = 'clue-item';
+    document.getElementById('clue-hash').onclick = () => showClue('hash');
+  }
+  if (state.correctAnswers >= 4) {
+    document.getElementById('ev-vpn')?.classList.remove('locked-ev');
+    document.getElementById('clue-vpn').className = 'clue-item';
+    document.getElementById('clue-vpn').onclick = () => showClue('vpn');
+  }
+  if (state.correctAnswers >= 6) {
+    document.getElementById('ev-meta')?.classList.remove('locked-ev');
+    document.getElementById('clue-meta').className = 'clue-item';
+    document.getElementById('clue-meta').onclick = () => showClue('meta');
+  }
+  if (state.correctAnswers >= 8) {
+    document.getElementById('ev-bitcoin')?.classList.remove('locked-ev');
+    document.getElementById('clue-bitcoin').className = 'clue-item';
+    document.getElementById('clue-bitcoin').onclick = () => showClue('bitcoin');
+  }
+}
+
+// ============================================================
+// TABS & NAVIGATION
+// ============================================================
+function switchTab(tabName) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+
+  const tabs = ['briefing', 'preuves', 'enquete', 'accusation'];
+  const idx = tabs.indexOf(tabName);
+  document.querySelectorAll('.tab')[idx].classList.add('active');
+  document.getElementById(`tab-${tabName}`).classList.add('active');
+}
+
+function selectSuspect(el, id) {
+  document.querySelectorAll('.suspect-card').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+}
+
+// ============================================================
+// INIT
+// ============================================================
+initQuiz();
+updateUI();
+
+// Initial clues available
+document.getElementById('clue-ip').onclick = () => showClue('ip');
+document.getElementById('clue-log').onclick = () => showClue('log');
+</script>
+</body>
+</html>
